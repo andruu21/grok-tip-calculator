@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gratuity — Tip Calculator</title>
+<style>
+  :root { --bg: #f6f1e7; --card: #fffdf7; --ink: #2b2620; --muted: #8a7f70; --accent: #b45309; --accent-ink: #fff; --line: #e5dccb; --chip: #f3ead8; --slip-bg: #fffdf7; --slip-ink: #2b2620; }
+  body.dark { --bg: #1c1917; --card: #292524; --ink: #f5f5f4; --muted: #a8a29e; --accent: #f59e0b; --accent-ink: #1c1917; --line: #44403c; --chip: #3f3a36; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Georgia, 'Times New Roman', serif; background: var(--bg); color: var(--ink); min-height: 100vh; display: flex; justify-content: center; padding: 32px 16px; transition: background .3s, color .3s; }
+  .card { width: 100%; max-width: 460px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 28px; box-shadow: 0 10px 30px rgba(0,0,0,.08); }
+  h1 { margin: 0 0 4px; font-size: 32px; }
+  p.sub { margin: 0 0 24px; color: var(--muted); font-style: italic; }
+  label { display: block; font-weight: bold; margin: 18px 0 8px; }
+  .row-label { display: flex; justify-content: space-between; align-items: center; }
+  .money { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); }
+  .money span { font-size: 20px; color: var(--muted); }
+  input[type=number] { width: 100%; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 20px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+  .presets button { font: inherit; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--chip); color: var(--ink); cursor: pointer; }
+  .presets button.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .custom { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; background: var(--chip); }
+  .custom input { width: 56px; font-size: 16px; }
+  .split { display: flex; align-items: center; gap: 16px; }
+  .split button { width: 40px; height: 40px; font-size: 20px; border-radius: 50%; border: 1px solid var(--line); background: var(--chip); color: var(--ink); cursor: pointer; }
+  .split output { font-size: 22px; min-width: 90px; text-align: center; }
+  .round { display: flex; align-items: center; gap: 10px; margin-top: 18px; font-family: system-ui, sans-serif; font-size: 15px; }
+  .round input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .receipt { margin-top: 24px; background: var(--slip-bg); color: var(--slip-ink); border: 1px dashed #c9bfa8; border-radius: 12px; padding: 18px; font-family: system-ui, sans-serif; }
+  .receipt .line { display: flex; justify-content: space-between; padding: 6px 0; }
+  .receipt .total { border-top: 2px solid #2b2620; margin-top: 8px; padding-top: 12px; font-size: 22px; font-weight: bold; }
+  .receipt .per { color: #57534e; font-size: 15px; }
+  #themeBtn { font-size: 20px; line-height: 1; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--chip); color: var(--ink); cursor: pointer; }
+  .note { margin-top: 18px; font-size: 13px; color: var(--muted); font-family: system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<main class="card">
+  <h1>Gratuity</h1>
+  <p class="sub">A simple tip calculator — split the check, keep the math honest.</p>
+  <label for="bill">Bill amount</label>
+  <div class="money"><span>$</span><input id="bill" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></div>
+  <div class="row-label"><label for="customTip">Gratuity</label><button id="themeBtn" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button></div>
+  <div class="presets" id="presets">
+    <button type="button" data-tip="10">10%</button>
+    <button type="button" data-tip="15">15%</button>
+    <button type="button" data-tip="18">18%</button>
+    <button type="button" data-tip="20" class="active">20%</button>
+    <button type="button" data-tip="25">25%</button>
+    <span class="custom"><input id="customTip" type="number" min="0" max="100" step="1" placeholder="Custom" aria-label="Custom tip percent">%</span>
+  </div>
+  <label>Split the check</label>
+  <div class="split">
+    <button type="button" id="minus" aria-label="Fewer people">−</button>
+    <output id="peopleOut">1 person</output>
+    <button type="button" id="plus" aria-label="More people">+</button>
+  </div>
+  <label class="round"><input id="roundUp" type="checkbox"> Round up the total to the next dollar</label>
+  <section class="receipt" aria-live="polite">
+    <div class="line"><span>Bill</span><span id="rBill">$0.00</span></div>
+    <div class="line"><span>Tip (<span id="rPct">20</span>%)</span><span id="rTip">$0.00</span></div>
+    <div class="line total"><span>Total</span><span id="rTotal">$0.00</span></div>
+    <div class="line per"><span>Per person</span><span id="rPer">$0.00</span></div>
+  </section>
+  <p class="note">Built with Grok Build for MLH Global Hack Week. Tip: try $100 at 20% split 4 ways — $25.00 each.</p>
+</main>
+<script>
+  const fmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+  const billEl = document.getElementById('bill');
+  const customEl = document.getElementById('customTip');
+  const roundEl = document.getElementById('roundUp');
+  const peopleOut = document.getElementById('peopleOut');
+  let tipPct = 20, people = 1;
+  const presets = document.querySelectorAll('#presets button[data-tip]');
+  function calc() {
+    const bill = Math.max(0, parseFloat(billEl.value) || 0);
+    let tip = bill * tipPct / 100;
+    let total = bill + tip;
+    if (roundEl.checked) { total = Math.ceil(total); tip = total - bill; }
+    const per = people > 0 ? total / people : total;
+    document.getElementById('rBill').textContent = fmt.format(bill);
+    document.getElementById('rPct').textContent = tipPct;
+    document.getElementById('rTip').textContent = fmt.format(tip);
+    document.getElementById('rTotal').textContent = fmt.format(total);
+    document.getElementById('rPer').textContent = fmt.format(per);
+    peopleOut.textContent = people + (people === 1 ? ' person' : ' people');
+  }
+  presets.forEach(b => b.addEventListener('click', () => {
+    presets.forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); customEl.value = '';
+    tipPct = parseFloat(b.dataset.tip); calc();
+  }));
+  customEl.addEventListener('input', () => {
+    const v = parseFloat(customEl.value);
+    if (!isNaN(v) && v >= 0) { presets.forEach(x => x.classList.remove('active')); tipPct = v; calc(); }
+  });
+  document.getElementById('minus').addEventListener('click', () => { people = Math.max(1, people - 1); calc(); });
+  document.getElementById('plus').addEventListener('click', () => { people = Math.min(24, people + 1); calc(); });
+  billEl.addEventListener('input', calc);
+  roundEl.addEventListener('change', calc);
+  const themeBtn = document.getElementById('themeBtn');
+  function applyTheme(mode) {
+    const dark = mode === 'dark';
+    document.body.classList.toggle('dark', dark);
+    themeBtn.textContent = dark ? '☀️' : '🌙';
+    themeBtn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+  }
+  const saved = localStorage.getItem('gratuity-theme');
+  applyTheme(saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  themeBtn.addEventListener('click', () => {
+    const dark = !document.body.classList.contains('dark');
+    localStorage.setItem('gratuity-theme', dark ? 'dark' : 'light');
+    applyTheme(dark ? 'dark' : 'light');
+  });
+  calc();
+</script>
+</body>
+  </html>
